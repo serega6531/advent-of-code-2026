@@ -6,9 +6,6 @@ import kotlin.io.path.readText
  */
 fun readInput(name: String) = Path("src/$name.txt").readText().trim().lines()
 
-/**
- * Converts string to md5 hash.
- */
 fun List<Int>.product() = this.reduce { acc, i -> acc * i }
 
 
