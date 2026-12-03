@@ -23,11 +23,11 @@ fun main() {
     }
 
     fun part1(input: List<String>): Int {
-        return solve(input) { first, second -> second.y == first.y && second.x > first.x }
+        return solve(input) { (y1, x1), (y2, x2) -> y2 == y1 && x2 > x1 }
     }
 
     fun part2(input: List<String>): Int {
-        return solve(input) { first, second -> second.y >= first.y && second.x > first.x }
+        return solve(input) { (y1, x1), (y2, x2) -> y2 >= y1 && x2 > x1 }
     }
 
     val input = readInput("Day03")
