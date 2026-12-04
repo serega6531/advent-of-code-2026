@@ -29,3 +29,19 @@ data class YX(val y: Int, val x: Int) {
         return y in 0..maxY && x in 0..maxX
     }
 }
+
+enum class Color {
+    RED, ORANGE, YELLOW, GREEN, BLUE, VIOLET;
+
+    companion object {
+        fun parse(c: Char) = when (c) {
+            'r' -> RED
+            'o' -> ORANGE
+            'y' -> YELLOW
+            'g' -> GREEN
+            'b' -> BLUE
+            'v' -> VIOLET
+            else -> throw IllegalArgumentException("Invalid color: $c")
+        }
+    }
+}

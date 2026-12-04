@@ -42,22 +42,6 @@ fun main() {
     println(part2(input))
 }
 
-private enum class Color {
-    RED, ORANGE, YELLOW, GREEN, BLUE, VIOLET;
-
-    companion object {
-        fun parse(c: Char) = when (c) {
-            'r' -> RED
-            'o' -> ORANGE
-            'y' -> YELLOW
-            'g' -> GREEN
-            'b' -> BLUE
-            'v' -> VIOLET
-            else -> throw IllegalArgumentException("Invalid color: $c")
-        }
-    }
-}
-
 private fun <T> Map<T, Int>.removeOne(key: T): Map<T, Int> = this.toMutableMap().apply {
     val current = this.getValue(key)
     if (current == 1) {
