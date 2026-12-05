@@ -1,8 +1,11 @@
+import kotlin.math.pow
+
 fun main() {
     fun solve(input: String, maxPresses: Int?, maxDigits: Int?): Int {
         val buttons = input.split(" ").map(Button::parse)
 
         val resultsToPresses = mutableMapOf<Int, Int>()
+        val maxValue = maxDigits?.let { 10.0.pow(it).toInt() - 1 }
 
         fun continuePressing(value: Int, presses: Int) {
             if (resultsToPresses[value]?.let { it <= presses } == true) return
@@ -12,7 +15,7 @@ fun main() {
             buttons.forEach { button ->
                 val nextValue = button.press(value)
 
-                if (maxDigits == null || nextValue.toString().length <= maxDigits) {
+                if (nextValue != value && maxValue?.let { nextValue > it } != true) {
                     continuePressing(nextValue, presses + 1)
                 }
             }
