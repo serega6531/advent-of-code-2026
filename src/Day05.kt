@@ -10,11 +10,11 @@ fun main() {
             if (presses == maxPresses) return
 
             buttons.forEach { button ->
-                val nextNumber = button.press(value)
+                val nextValue = button.press(value)
                     .takeIf { maxDigits == null || it.toString().length <= maxDigits }
                     ?: value
 
-                continuePressing(nextNumber, presses + 1)
+                continuePressing(nextValue, presses + 1)
             }
         }
 
