@@ -11,10 +11,10 @@ fun main() {
 
             buttons.forEach { button ->
                 val nextValue = button.press(value)
-                    .takeIf { maxDigits == null || it.toString().length <= maxDigits }
-                    ?: value
 
-                continuePressing(nextValue, presses + 1)
+                if (maxDigits == null || nextValue.toString().length <= maxDigits) {
+                    continuePressing(nextValue, presses + 1)
+                }
             }
         }
 
