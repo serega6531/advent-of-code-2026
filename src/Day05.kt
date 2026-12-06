@@ -7,21 +7,28 @@ fun main() {
         val resultsToPresses = mutableMapOf<Int, Int>()
         val maxValue = maxDigits?.let { 10.0.pow(it).toInt() - 1 }
 
-        fun continuePressing(value: Int, presses: Int) {
-            if (resultsToPresses[value]?.let { it <= presses } == true) return
+        val queue = ArrayDeque<QueueItem>()
+        queue.add(QueueItem(0, 0))
+
+        while (queue.isNotEmpty()) {
+            val (value, presses) = queue.removeFirst()
+
+            if (resultsToPresses[value]?.let { it <= presses } == true || maxValue?.let { value > it } == true) {
+                continue
+            }
+
             resultsToPresses[value] = presses
-            if (presses == maxPresses) return
+
+            if (presses == maxPresses) {
+                continue
+            }
 
             buttons.forEach { button ->
                 val nextValue = button.press(value)
-
-                if (nextValue != value && maxValue?.let { nextValue > it } != true) {
-                    continuePressing(nextValue, presses + 1)
-                }
+                queue.add(QueueItem(nextValue, presses + 1))
             }
         }
 
-        continuePressing(0, 0)
         return resultsToPresses.keys.sum()
     }
 
@@ -41,6 +48,8 @@ fun main() {
     checkAnswer(part2(testInput), 35332647)
     println(part2(input))
 }
+
+private data class QueueItem(val value: Int, val presses: Int)
 
 private sealed interface Button {
     fun press(input: Int): Int
