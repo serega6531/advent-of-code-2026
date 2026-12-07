@@ -25,10 +25,16 @@ fun <T : Any> List<List<T>>.getOrNull(yx: YX): T? {
 data class YX(val y: Int, val x: Int) {
     override fun toString(): String = "($y, $x)"
 
+    operator fun plus(dir: DirectionOffset): YX {
+        return YX(this.y + dir.dy, this.x + dir.dx)
+    }
+
     fun isInside(maxY: Int, maxX: Int): Boolean {
         return y in 0..maxY && x in 0..maxX
     }
 }
+
+data class DirectionOffset(val dy: Int, val dx: Int)
 
 enum class Color {
     RED, ORANGE, YELLOW, GREEN, BLUE, VIOLET;
