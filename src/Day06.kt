@@ -1,3 +1,6 @@
+
+import com.google.ortools.Loader
+import com.google.ortools.sat.*
 import kotlin.math.sqrt
 
 fun main() {
@@ -50,8 +53,46 @@ fun main() {
             .single { distances1.getValue(it) == centerDistance && distances2.getValue(it) == centerDistance }
     }
 
-    fun part2(input: List<String>): YX {
-        TODO()
+    fun part2(input: List<String>, knownCoordinates: Map<LightId, YX>, targetLight: LightId): YX {
+        Loader.loadNativeLibraries()
+        val model = CpModel()
+
+        val edges = buildEdges(input)
+        val lights = edges.keys
+
+        val (firstAnchor, firstYx) = knownCoordinates.entries.first()
+        val radius = computeDistances(edges, firstAnchor).values.max().toLong()
+        val xs = lights.associateWith { model.newIntVar(firstYx.x - radius, firstYx.x + radius, "x$it") }
+        val ys = lights.associateWith { model.newIntVar(firstYx.y - radius, firstYx.y + radius, "y$it") }
+
+        fun diff(a: IntVar, b: IntVar) = LinearExpr.newBuilder().add(a).addTerm(b, -1).build()
+
+        fun dist(a: LightId, b: LightId, distance: Int) {
+            val dx = model.newIntVar(0, distance.toLong(), "")
+            val dy = model.newIntVar(0, distance.toLong(), "")
+            model.addAbsEquality(dx, diff(xs.getValue(a), xs.getValue(b)))
+            model.addAbsEquality(dy, diff(ys.getValue(a), ys.getValue(b)))
+            model.addEquality(LinearExpr.newBuilder().add(dx).add(dy).build(), distance.toLong())
+        }
+
+        knownCoordinates.forEach { (light, yx) ->
+            model.addEquality(xs.getValue(light), yx.x.toLong())
+            model.addEquality(ys.getValue(light), yx.y.toLong())
+        }
+        knownCoordinates.keys.forEach { anchor ->
+            computeDistances(edges, anchor).forEach { (light, distance) ->
+                if (light != anchor) dist(anchor, light, distance)
+            }
+        }
+        edges.forEach { (light, neighbors) ->
+            neighbors.filter { light < it }.forEach { dist(light, it, 1) }
+        }
+
+        val solver = CpSolver()
+        val status = solver.solve(model)
+        check(status == CpSolverStatus.OPTIMAL || status == CpSolverStatus.FEASIBLE) { "No solution: $status" }
+
+        return YX(solver.value(ys.getValue(targetLight)).toInt(), solver.value(xs.getValue(targetLight)).toInt())
     }
 
     val input = readInput("Day06")
@@ -59,8 +100,28 @@ fun main() {
     checkAnswer(part1(testInput), 6)
     println(part1(input))
 
-    checkAnswer(part2(testInput), YX(22, 12))
-    println(part2(input))
+    checkAnswer(
+        part2(
+            testInput,
+            mapOf(
+                1 to YX(20, 11),
+                2 to YX(22, 10),
+                3 to YX(20, 12)
+            ),
+            7
+        ), YX(22, 12)
+    )
+    println(
+        part2(
+            input,
+            mapOf(
+                1 to YX(30, 47),
+                2 to YX(59, 29),
+                3 to YX(35, 56)
+            ),
+            2026
+        )
+    )
 }
 
 private typealias LightId = Int

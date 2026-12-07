@@ -13,3 +13,7 @@ tasks {
         gradleVersion = "9.9.3"
     }
 }
+
+dependencies {
+    implementation("com.google.ortools:ortools-java:9.15.6755")
+}
