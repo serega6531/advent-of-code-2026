@@ -1,29 +1,39 @@
-fun main() {
-    fun solve(input: List<String>, target: LocationName): YX {
-        val instructions = input.map { Instruction.parse(it) }.associateBy { it.name }
-        val found = mutableMapOf<LocationName, YX>()
+import com.microsoft.z3.*
 
-        fun evaluate(name: LocationName): YX {
-            found[name]?.let { return it }
-            return when (val instruction = instructions.getValue(name)) {
-                is Instruction.Exact -> instruction.location
-                is Instruction.Relative -> evaluate(instruction.from) + instruction.offset
-                is Instruction.Between -> {
-                    val location1 = evaluate(instruction.from1)
-                    val location2 = evaluate(instruction.from2)
-                    YX((location1.y + location2.y) / 2, (location1.x + location2.x) / 2)
-                }
-            }.also { found[name] = it }
+fun main() {
+    fun solve(input: List<String>, target: LocationName): YX = Context().use { ctx ->
+        val instructions = relevantInstructions(input.map { Instruction.parse(it) }, target)
+        val vars = (instructions.flatMap { it.dependencies + it.name } + target)
+            .distinct()
+            .associateWith {
+                mapOf(
+                    Dimension.Y to ctx.mkIntConst("${it}_y"),
+                    Dimension.X to ctx.mkIntConst("${it}_x")
+                )
+            }
+
+        fun getVariable(name: LocationName, dimension: Dimension) = vars.getValue(name).getValue(dimension)
+
+        val solver = ctx.mkSolver()
+        instructions.forEach {
+            solver.add(*it.toZ3(ctx, ::getVariable).toTypedArray())
         }
 
-        return evaluate(target)
+        check(solver.check() == Status.SATISFIABLE) { "no integer solution" }
+        val model = solver.model
+
+        val y = model.eval(getVariable(target, Dimension.Y), true).asInt()
+        val x = model.eval(getVariable(target, Dimension.X), true).asInt()
+        return YX(y, x)
     }
 
     fun part1(input: List<String>): YX {
         return solve(input, "SHOVEL")
     }
 
-    fun part2(input: List<String>): YX = TODO()
+    fun part2(input: List<String>): YX {
+        return solve(input, "X")
+    }
 
     val input = readInput("Day07")
     val testInput = readInput("Day07_test")
@@ -33,10 +43,24 @@ fun main() {
     println(part2(input))
 }
 
+private fun Expr<IntSort>.asInt() = (this as IntNum).int
+
+private fun relevantInstructions(instructions: List<Instruction>, target: LocationName): List<Instruction> {
+    var remaining = instructions
+    while (true) {
+        val used = remaining.flatMap { it.dependencies }.toSet() + target
+        val clueCount = remaining.groupingBy { it.name }.eachCount()
+        val irrelevant = remaining.filter { it.name !in used && clueCount.getValue(it.name) == 1 }
+        if (irrelevant.isEmpty()) return remaining
+        remaining = remaining - irrelevant.toSet()
+    }
+}
+
 private sealed interface Instruction {
 
     val name: LocationName
     val dependencies: List<LocationName>
+    fun toZ3(ctx: Context, getVariable: (LocationName, Dimension) -> IntExpr): List<BoolExpr>
 
     data class Exact(
         override val name: LocationName,
@@ -44,6 +68,12 @@ private sealed interface Instruction {
     ) : Instruction {
         override val dependencies: List<LocationName>
             get() = emptyList()
+
+        override fun toZ3(ctx: Context, getVariable: (LocationName, Dimension) -> IntExpr): List<BoolExpr> =
+            listOf(
+                ctx.mkEq(getVariable(name, Dimension.Y), ctx.mkInt(location.y)),
+                ctx.mkEq(getVariable(name, Dimension.X), ctx.mkInt(location.x))
+            )
     }
 
     data class Relative(
@@ -53,6 +83,18 @@ private sealed interface Instruction {
     ) : Instruction {
         override val dependencies: List<LocationName>
             get() = listOf(from)
+
+        override fun toZ3(ctx: Context, getVariable: (LocationName, Dimension) -> IntExpr): List<BoolExpr> =
+            listOf(
+                ctx.mkEq(
+                    getVariable(name, Dimension.Y),
+                    ctx.mkAdd(getVariable(from, Dimension.Y), ctx.mkInt(offset.dy))
+                ),
+                ctx.mkEq(
+                    getVariable(name, Dimension.X),
+                    ctx.mkAdd(getVariable(from, Dimension.X), ctx.mkInt(offset.dx))
+                )
+            )
     }
 
     data class Between(
@@ -62,6 +104,18 @@ private sealed interface Instruction {
     ) : Instruction {
         override val dependencies: List<LocationName>
             get() = listOf(from1, from2)
+
+        override fun toZ3(ctx: Context, getVariable: (LocationName, Dimension) -> IntExpr): List<BoolExpr> =
+            listOf(
+                ctx.mkEq(
+                    ctx.mkMul(ctx.mkInt(2), getVariable(name, Dimension.Y)),
+                    ctx.mkAdd(getVariable(from1, Dimension.Y), getVariable(from2, Dimension.Y))
+                ),
+                ctx.mkEq(
+                    ctx.mkMul(ctx.mkInt(2), getVariable(name, Dimension.X)),
+                    ctx.mkAdd(getVariable(from1, Dimension.X), getVariable(from2, Dimension.X))
+                )
+            )
     }
 
     companion object {
@@ -85,4 +139,5 @@ private sealed interface Instruction {
     }
 }
 
+private enum class Dimension { Y, X }
 private typealias LocationName = String
