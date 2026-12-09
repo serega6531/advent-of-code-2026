@@ -1,9 +1,7 @@
-fun main() {
-    fun step(number: Int, seed: String): String {
-        val copy = seed.substring(number - 1, 2 * number - 1)
-        return seed + copy.reversed()
-    }
+import kotlin.math.ceil
+import kotlin.math.sqrt
 
+fun main() {
     fun parseInput(input: String): Input {
         val match = Regex(
                 """
@@ -18,15 +16,42 @@ fun main() {
         }
     }
 
-    fun part1(input: String): String {
+    fun stepNumberBySeedMinLength(length: Long, seedLength: Int): Long {
+        // seed_length + number*(number-1)/2 >= length
+        // number^2 - number - 2 * (length - seed_length) >= 0
+        val discriminant = 1 + 8 * (length - seedLength)
+        val number = (-1 + sqrt(discriminant.toDouble())) / 2
+        return ceil(number).toLong()
+    }
+
+    fun lengthByStepNumber(stepNumber: Long, seedLength: Int): Long {
+        return stepNumber * (stepNumber - 1) / 2 + seedLength
+    }
+
+    fun charAt(index: Long, seed: String): Char {
+        if (index < seed.length) {
+            return seed[index.toInt()]
+        }
+
+        val stepNumber = stepNumberBySeedMinLength(index + 1, seed.length)
+        val lengthBefore = lengthByStepNumber(stepNumber, seed.length)
+        val indexInStep = index - lengthBefore
+        val copiedFrom = stepNumber * 2 - 2 - indexInStep
+        return charAt(copiedFrom, seed)
+    }
+
+    fun solve(input: String, startOffset: Long): String {
         val parsedInput = parseInput(input)
-        val seq = generateSequence(StepState(1, parsedInput.seed)) { StepState(it.number + 1, step(it.number, it.seed)) }
-        val expanded = seq.first { (_, value) -> value.length >= parsedInput.start + parsedInput.length }.seed
-        return expanded.substring(parsedInput.start - 1, parsedInput.start + parsedInput.length - 1)
+        val newStart = parsedInput.start + startOffset - 1
+        return (newStart..<(newStart + parsedInput.length)).map { charAt(it, parsedInput.seed) }.joinToString("")
+    }
+
+    fun part1(input: String): String {
+        return solve(input, 0)
     }
 
     fun part2(input: String): String {
-        TODO()
+        return solve(input, 100000000000000)
     }
 
     val input = readEntireInput("Day08")
@@ -42,9 +67,4 @@ private data class Input(
     val seed: String,
     val start: Int,
     val length: Int
-)
-
-private data class StepState(
-    val number: Int,
-    val seed: String
 )
