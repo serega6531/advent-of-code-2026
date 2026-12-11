@@ -32,9 +32,22 @@ data class YX(val y: Int, val x: Int) {
     fun isInside(maxY: Int, maxX: Int): Boolean {
         return y in 0..maxY && x in 0..maxX
     }
+
+    fun <T> isInside(field: List<List<T>>): Boolean {
+        return isInside(field.size - 1, field[0].size - 1)
+    }
 }
 
-data class DirectionOffset(val dy: Int, val dx: Int)
+data class DirectionOffset(val dy: Int, val dx: Int) {
+    companion object {
+        val UP = DirectionOffset(-1, 0)
+        val DOWN = DirectionOffset(1, 0)
+        val LEFT = DirectionOffset(0, -1)
+        val RIGHT = DirectionOffset(0, 1)
+    }
+
+    fun negate(): DirectionOffset = DirectionOffset(-dy, -dx)
+}
 
 enum class Color {
     RED, ORANGE, YELLOW, GREEN, BLUE, VIOLET;
