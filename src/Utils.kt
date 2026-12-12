@@ -10,6 +10,8 @@ fun readEntireInput(name: String) = Path("src/$name.txt").readText()
 
 fun List<Int>.product() = this.reduce { acc, i -> acc * i }
 
+fun <T> List<T>.productOf(function: (T) -> Long): Long = this.fold(1) { acc, value -> acc * function(value) }
+
 fun <T> checkAnswer(actual: T, expected: T) {
     check(actual == expected) { "Expected $expected, but got $actual" }
 }
