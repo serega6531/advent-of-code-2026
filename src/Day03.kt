@@ -1,5 +1,5 @@
-fun main() {
-    fun solve(input: List<String>, couldBeSecondCorner: (first: YX, second: YX) -> Boolean): Int {
+object Day03 {
+    private fun solve(input: List<String>, couldBeSecondCorner: (first: YX, second: YX) -> Boolean): Int {
         val field = input.map { line -> line.map { it == '#' } }
         val trees = field.withIndex().flatMap { (y, line) ->
             line.withIndex().filter { (_, value) -> value }.map { (x, _) -> YX(y, x) }
@@ -22,20 +22,25 @@ fun main() {
         }
     }
 
-    fun part1(input: List<String>): Int {
+    private fun part1(input: List<String>): Int {
         return solve(input) { (y1, x1), (y2, x2) -> y2 == y1 && x2 > x1 }
     }
 
-    fun part2(input: List<String>): Int {
+    private fun part2(input: List<String>): Int {
         return solve(input) { (y1, x1), (y2, x2) -> y2 >= y1 && x2 > x1 }
     }
 
-    val input = readInput("Day03")
-    val testInput = readInput("Day03_test")
-    checkAnswer(part1(testInput), 2)
-    println(part1(input))
+    fun main() {
+        val input = readInput("Day03")
+        val testInput = readInput("Day03_test")
+        checkAnswer(part1(testInput), 2)
+        println(part1(input))
 
-    val testInput2 = readInput("Day03_test2")
-    checkAnswer(part2(testInput2), 6)
-    println(part2(input))
+        val testInput2 = readInput("Day03_test2")
+        checkAnswer(part2(testInput2), 6)
+        println(part2(input))
+    }
 }
+
+fun main() = Day03.main()
+

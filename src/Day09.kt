@@ -1,8 +1,8 @@
-import Tile.*
-import Tile.Trace.*
+import Day09.Tile.*
+import Day09.Tile.Trace.*
 
-fun main() {
-    fun getDirectionsFilters(
+object Day09 {
+    private fun getDirectionsFilters(
         field: List<List<Tile>>,
         location: YX
     ): Pair<List<DirectionOffset>, List<DirectionOffset>> {
@@ -31,7 +31,7 @@ fun main() {
         return Pair(requiredDirections, bannedDirections)
     }
 
-    fun possibleTiles(field: List<List<Tile>>, location: YX): List<Trace> {
+    private fun possibleTiles(field: List<List<Tile>>, location: YX): List<Trace> {
         val (requiredDirections, bannedDirections) = getDirectionsFilters(field, location)
 
         val possibilities = listOf(Vertical, Horizontal, DownRight, DownLeft, UpRight, UpLeft)
@@ -40,7 +40,7 @@ fun main() {
         return possibilities
     }
 
-    fun closedLoopSize(field: List<List<Tile>>, start: YX): Int? {
+    private fun closedLoopSize(field: List<List<Tile>>, start: YX): Int? {
         var direction = (field[start] as Trace).connectedTo.first()
         var current = start
         var size = 0
@@ -60,7 +60,7 @@ fun main() {
         }
     }
 
-    fun placeAndValidate(field: List<List<Tile>>, placements: Map<YX, Trace>): List<List<Tile>>? {
+    private fun placeAndValidate(field: List<List<Tile>>, placements: Map<YX, Trace>): List<List<Tile>>? {
         val updated = field.with(placements)
 
         if (placements.any { (location, tile) -> tile !in possibleTiles(updated, location) }) {
@@ -78,7 +78,7 @@ fun main() {
         return updated
     }
 
-    fun fillForcedTiles(field: List<List<Tile>>): List<List<Tile>>? {
+    private fun fillForcedTiles(field: List<List<Tile>>): List<List<Tile>>? {
         val options = field.indices()
             .filter { field[it] == DamagedTrace }
             .associateWith { possibleTiles(field, it) }
@@ -97,7 +97,7 @@ fun main() {
         return fillForcedTiles(updated)
     }
 
-    fun solve(field: List<List<Tile>>): List<List<Tile>>? {
+    private fun solve(field: List<List<Tile>>): List<List<Tile>>? {
         val filled = fillForcedTiles(field) ?: return null
 
         val options = filled.indices()
@@ -112,82 +112,87 @@ fun main() {
         return tiles.firstNotNullOfOrNull { placeAndValidate(filled, mapOf(location to it))?.let(::solve) }
     }
 
-    fun getPrintingTime(tile: Trace, location: YX): Long {
+    private fun getPrintingTime(tile: Trace, location: YX): Long {
         return tile.printTime * (1 + location.y + (1000 * location.x))
     }
 
-    fun getPrintingTime(field: List<List<Tile>>): Long {
+    private fun getPrintingTime(field: List<List<Tile>>): Long {
         return field.withIndex().sumOf { (y, row) ->
             row.withIndex().sumOf { (x, tile) -> if (tile is Trace) getPrintingTime(tile, YX(y, x)) else 0 }
         }
     }
 
-    fun part1(input: List<String>): Long {
+    private fun part1(input: List<String>): Long {
         val field = input.map { line -> line.map { Tile.parse(it) } }
         val filled = checkNotNull(fillForcedTiles(field))
         println(filled.formatted())
         return getPrintingTime(filled)
     }
 
-    fun part2(input: List<String>): Long {
+    private fun part2(input: List<String>): Long {
         val field = input.map { line -> line.map { Tile.parse(it) } }
         val filled = checkNotNull(solve(field))
         println(filled.formatted())
         return getPrintingTime(filled)
     }
 
-    val input = readInput("Day09")
-    val testInput = readInput("Day09_test")
-    val testInput2 = readInput("Day09_test2")
-    checkAnswer(part1(testInput), 290521)
-    checkAnswer(part1(testInput2), 1853455)
-    println(part1(input))
+    fun main() {
+        val input = readInput("Day09")
+        val testInput = readInput("Day09_test")
+        val testInput2 = readInput("Day09_test2")
+        checkAnswer(part1(testInput), 290521)
+        checkAnswer(part1(testInput2), 1853455)
+        println(part1(input))
 
-    checkAnswer(part2(testInput), 662985)
-    checkAnswer(part2(testInput2), 2663193)
-    println(part2(input))
-}
+        checkAnswer(part2(testInput), 662985)
+        checkAnswer(part2(testInput2), 2663193)
+        println(part2(input))
+    }
 
-private fun List<List<Tile>>.formatted(): String {
-    return joinToString("\n") {
-        it.joinToString("") { tile ->
-            when (tile) {
-                Obstruction -> "#"
-                DamagedTrace -> "."
-                Vertical -> "│"
-                Horizontal -> "─"
-                UpRight -> "└"
-                UpLeft -> "┘"
-                DownRight -> "┌"
-                DownLeft -> "┐"
+    private fun List<List<Tile>>.formatted(): String {
+        return joinToString("\n") {
+            it.joinToString("") { tile ->
+                when (tile) {
+                    Obstruction -> "#"
+                    DamagedTrace -> "."
+                    Vertical -> "│"
+                    Horizontal -> "─"
+                    UpRight -> "└"
+                    UpLeft -> "┘"
+                    DownRight -> "┌"
+                    DownLeft -> "┐"
+                }
+            }
+        }
+    }
+
+    private sealed interface Tile {
+        data object Obstruction : Tile
+        data object DamagedTrace : Tile
+        sealed class Trace(val printTime: Long, val connectedTo: Set<DirectionOffset>) : Tile {
+            data object Vertical : Trace(2, setOf(DirectionOffset.UP, DirectionOffset.DOWN))
+            data object Horizontal : Trace(3, setOf(DirectionOffset.LEFT, DirectionOffset.RIGHT))
+            data object DownRight : Trace(5, setOf(DirectionOffset.DOWN, DirectionOffset.RIGHT))
+            data object DownLeft : Trace(7, setOf(DirectionOffset.DOWN, DirectionOffset.LEFT))
+            data object UpRight : Trace(11, setOf(DirectionOffset.UP, DirectionOffset.RIGHT))
+            data object UpLeft : Trace(13, setOf(DirectionOffset.UP, DirectionOffset.LEFT))
+        }
+
+        companion object {
+            fun parse(char: Char): Tile = when (char) {
+                '#' -> Obstruction
+                '.' -> DamagedTrace
+                '|' -> Vertical
+                '-' -> Horizontal
+                'F' -> DownRight
+                '7' -> DownLeft
+                'L' -> UpRight
+                'J' -> UpLeft
+                else -> throw IllegalArgumentException("Invalid tile: $char")
             }
         }
     }
 }
 
-private sealed interface Tile {
-    data object Obstruction : Tile
-    data object DamagedTrace : Tile
-    sealed class Trace(val printTime: Long, val connectedTo: Set<DirectionOffset>) : Tile {
-        data object Vertical : Trace(2, setOf(DirectionOffset.UP, DirectionOffset.DOWN))
-        data object Horizontal : Trace(3, setOf(DirectionOffset.LEFT, DirectionOffset.RIGHT))
-        data object DownRight : Trace(5, setOf(DirectionOffset.DOWN, DirectionOffset.RIGHT))
-        data object DownLeft : Trace(7, setOf(DirectionOffset.DOWN, DirectionOffset.LEFT))
-        data object UpRight : Trace(11, setOf(DirectionOffset.UP, DirectionOffset.RIGHT))
-        data object UpLeft : Trace(13, setOf(DirectionOffset.UP, DirectionOffset.LEFT))
-    }
+fun main() = Day09.main()
 
-    companion object {
-        fun parse(char: Char): Tile = when (char) {
-            '#' -> Obstruction
-            '.' -> DamagedTrace
-            '|' -> Vertical
-            '-' -> Horizontal
-            'F' -> DownRight
-            '7' -> DownLeft
-            'L' -> UpRight
-            'J' -> UpLeft
-            else -> throw IllegalArgumentException("Invalid tile: $char")
-        }
-    }
-}

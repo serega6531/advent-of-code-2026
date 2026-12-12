@@ -1,10 +1,9 @@
-
 import com.google.ortools.Loader
 import com.google.ortools.sat.*
 import kotlin.math.sqrt
 
-fun main() {
-    fun buildEdges(input: List<String>): Map<LightId, Set<LightId>> {
+object Day06 {
+    private fun buildEdges(input: List<String>): Map<LightId, Set<LightId>> {
         val edges = mutableMapOf<LightId, MutableSet<LightId>>()
 
         input.map { it.split("-") }
@@ -18,7 +17,7 @@ fun main() {
         return edges
     }
 
-    fun computeDistances(edges: Map<LightId, Set<LightId>>, start: LightId): Map<LightId, Int> {
+    private fun computeDistances(edges: Map<LightId, Set<LightId>>, start: LightId): Map<LightId, Int> {
         val distances = mutableMapOf<LightId, Int>()
         val queue = ArrayDeque<LightId>()
 
@@ -39,7 +38,7 @@ fun main() {
         return distances
     }
 
-    fun part1(input: List<String>): LightId {
+    private fun part1(input: List<String>): LightId {
         val edges = buildEdges(input)
 
         val squareSide = sqrt(edges.size.toDouble()).toInt()
@@ -53,7 +52,7 @@ fun main() {
             .single { distances1.getValue(it) == centerDistance && distances2.getValue(it) == centerDistance }
     }
 
-    fun part2(input: List<String>, knownCoordinates: Map<LightId, YX>, targetLight: LightId): YX {
+    private fun part2(input: List<String>, knownCoordinates: Map<LightId, YX>, targetLight: LightId): YX {
         Loader.loadNativeLibraries()
         val model = CpModel()
 
@@ -95,33 +94,38 @@ fun main() {
         return YX(solver.value(ys.getValue(targetLight)).toInt(), solver.value(xs.getValue(targetLight)).toInt())
     }
 
-    val input = readInput("Day06")
-    val testInput = readInput("Day06_test")
-    checkAnswer(part1(testInput), 6)
-    println(part1(input))
+    fun main() {
+        val input = readInput("Day06")
+        val testInput = readInput("Day06_test")
+        checkAnswer(part1(testInput), 6)
+        println(part1(input))
 
-    checkAnswer(
-        part2(
-            testInput,
-            mapOf(
-                1 to YX(20, 11),
-                2 to YX(22, 10),
-                3 to YX(20, 12)
-            ),
-            7
-        ), YX(22, 12)
-    )
-    println(
-        part2(
-            input,
-            mapOf(
-                1 to YX(30, 47),
-                2 to YX(59, 29),
-                3 to YX(35, 56)
-            ),
-            2026
+        checkAnswer(
+            part2(
+                testInput,
+                mapOf(
+                    1 to YX(20, 11),
+                    2 to YX(22, 10),
+                    3 to YX(20, 12)
+                ),
+                7
+            ), YX(22, 12)
         )
-    )
+        println(
+            part2(
+                input,
+                mapOf(
+                    1 to YX(30, 47),
+                    2 to YX(59, 29),
+                    3 to YX(35, 56)
+                ),
+                2026
+            )
+        )
+    }
 }
 
+fun main() = Day06.main()
+
 private typealias LightId = Int
+

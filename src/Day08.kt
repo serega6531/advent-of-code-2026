@@ -1,10 +1,10 @@
 import kotlin.math.ceil
 import kotlin.math.sqrt
 
-fun main() {
-    fun parseInput(input: String): Input {
+object Day08 {
+    private fun parseInput(input: String): Input {
         val match = Regex(
-                """
+            """
                 Seed: ([a-z]+)
                 Password start: (\d+)
                 Password length: (\d+)
@@ -16,7 +16,7 @@ fun main() {
         }
     }
 
-    fun stepNumberBySeedMinLength(length: Long, seedLength: Int): Long {
+    private fun stepNumberBySeedMinLength(length: Long, seedLength: Int): Long {
         // seed_length + number*(number-1)/2 >= length
         // number^2 - number - 2 * (length - seed_length) >= 0
         val discriminant = 1 + 8 * (length - seedLength)
@@ -24,11 +24,11 @@ fun main() {
         return ceil(number).toLong()
     }
 
-    fun lengthByStepNumber(stepNumber: Long, seedLength: Int): Long {
+    private fun lengthByStepNumber(stepNumber: Long, seedLength: Int): Long {
         return stepNumber * (stepNumber - 1) / 2 + seedLength
     }
 
-    fun charAt(index: Long, seed: String): Char {
+    private fun charAt(index: Long, seed: String): Char {
         if (index < seed.length) {
             return seed[index.toInt()]
         }
@@ -40,31 +40,36 @@ fun main() {
         return charAt(copiedFrom, seed)
     }
 
-    fun solve(input: String, startOffset: Long): String {
+    private fun solve(input: String, startOffset: Long): String {
         val parsedInput = parseInput(input)
         val newStart = parsedInput.start + startOffset - 1
         return (newStart..<(newStart + parsedInput.length)).map { charAt(it, parsedInput.seed) }.joinToString("")
     }
 
-    fun part1(input: String): String {
+    private fun part1(input: String): String {
         return solve(input, 0)
     }
 
-    fun part2(input: String): String {
+    private fun part2(input: String): String {
         return solve(input, 100000000000000)
     }
 
-    val input = readEntireInput("Day08")
-    val testInput = readEntireInput("Day08_test")
-    checkAnswer(part1(testInput), "dceacbed")
-    println(part1(input))
+    fun main() {
+        val input = readEntireInput("Day08")
+        val testInput = readEntireInput("Day08_test")
+        checkAnswer(part1(testInput), "dceacbed")
+        println(part1(input))
 
-    checkAnswer(part2(testInput), "edebcaac")
-    println(part2(input))
+        checkAnswer(part2(testInput), "edebcaac")
+        println(part2(input))
+    }
+
+    private data class Input(
+        val seed: String,
+        val start: Int,
+        val length: Int
+    )
 }
 
-private data class Input(
-    val seed: String,
-    val start: Int,
-    val length: Int
-)
+fun main() = Day08.main()
+
