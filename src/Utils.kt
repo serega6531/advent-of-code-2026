@@ -22,6 +22,30 @@ fun <T : Any> List<List<T>>.getOrNull(yx: YX): T? {
     return if (yx.isInside(this.size - 1, this[0].size - 1)) get(yx) else null
 }
 
+fun <T> List<List<T>>.with(yx: YX, newValue: T): List<List<T>> {
+    return this.mapIndexed { y, row ->
+        row.mapIndexed { x, current ->
+            if (YX(y, x) == yx) newValue else current
+        }
+    }
+}
+
+fun <T> List<List<T>>.with(newValues: Map<YX, T>): List<List<T>> {
+    return this.mapIndexed { y, row ->
+        row.mapIndexed { x, current ->
+            newValues[YX(y, x)] ?: current
+        }
+    }
+}
+
+fun <T> List<List<T>>.indices(): List<YX> {
+    return indices.flatMap { y ->
+        this[y].indices.map { x ->
+            YX(y, x)
+        }
+    }
+}
+
 data class YX(val y: Int, val x: Int) {
     override fun toString(): String = "($y, $x)"
 
@@ -44,6 +68,13 @@ data class DirectionOffset(val dy: Int, val dx: Int) {
         val DOWN = DirectionOffset(1, 0)
         val LEFT = DirectionOffset(0, -1)
         val RIGHT = DirectionOffset(0, 1)
+
+        val cardinals = listOf(
+            DirectionOffset(-1, 0),
+            DirectionOffset(0, 1),
+            DirectionOffset(1, 0),
+            DirectionOffset(0, -1)
+        )
     }
 
     fun negate(): DirectionOffset = DirectionOffset(-dy, -dx)

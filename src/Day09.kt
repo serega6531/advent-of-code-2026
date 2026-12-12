@@ -1,62 +1,115 @@
-import Tile.Trace
+import Tile.*
 import Tile.Trace.*
 
 fun main() {
-    fun deduceTile(field: List<List<Tile>>, location: YX): Trace? {
-        val connectable = listOf(Vertical, Horizontal, DownRight, DownLeft, UpRight, UpLeft).filter { trace ->
-            trace.connectedTo.all { direction ->
-                val neighborLocation = location + direction
+    fun getDirectionsFilters(
+        field: List<List<Tile>>,
+        location: YX
+    ): Pair<List<DirectionOffset>, List<DirectionOffset>> {
+        val requiredDirections = mutableListOf<DirectionOffset>()
+        val bannedDirections = mutableListOf<DirectionOffset>()
 
-                if (neighborLocation.isInside(field)) {
-                    val neighbor = field[neighborLocation]
-                    trace.canConnectTo(neighbor, direction)
-                } else {
-                    false
-                }
-            }
-        }
+        DirectionOffset.cardinals.forEach { direction ->
+            val neighborLocation = location + direction
 
-        val connected = connectable.filter { trace ->
-            trace.connectedTo.all { direction ->
-                val neighbor = field[location + direction]
-                neighbor !is Tile.DamagedTrace
-            }
-        }
-
-        return when {
-            connected.size == 1 -> connected.single()
-            connected.size > 1 -> throw IllegalStateException("Multiple traces connected to $location")
-            else -> connectable.singleOrNull()
-        }
-    }
-
-    fun deduceTiles(field: List<List<Tile>>): List<List<Tile>> {
-        return field.mapIndexed { y, row ->
-            row.mapIndexed { x, tile ->
-                when (tile) {
-                    Tile.DamagedTrace -> {
-                        val tile = deduceTile(field, YX(y, x))
-                        tile ?: Tile.DamagedTrace
+            if (neighborLocation.isInside(field)) {
+                when (val neighbor = field[neighborLocation]) {
+                    is Obstruction -> bannedDirections.add(direction)
+                    is Trace -> if (neighbor.connectedTo.contains(direction.negate())) {
+                        requiredDirections.add(direction)
+                    } else {
+                        bannedDirections.add(direction)
                     }
 
-                    else -> tile
+                    else -> {}
                 }
+            } else {
+                bannedDirections.add(direction)
             }
+        }
+
+        return Pair(requiredDirections, bannedDirections)
+    }
+
+    fun possibleTiles(field: List<List<Tile>>, location: YX): List<Trace> {
+        val (requiredDirections, bannedDirections) = getDirectionsFilters(field, location)
+
+        val possibilities = listOf(Vertical, Horizontal, DownRight, DownLeft, UpRight, UpLeft)
+            .filter { tile -> tile.connectedTo.containsAll(requiredDirections) && bannedDirections.none { it in tile.connectedTo } }
+
+        return possibilities
+    }
+
+    fun closedLoopSize(field: List<List<Tile>>, start: YX): Int? {
+        var direction = (field[start] as Trace).connectedTo.first()
+        var current = start
+        var size = 0
+
+        while (true) {
+            val next = current + direction
+            if (!next.isInside(field)) return null
+
+            val nextTile = field[next] as? Trace ?: return null
+            if (direction.negate() !in nextTile.connectedTo) return null
+
+            size++
+            if (next == start) return size
+
+            direction = nextTile.connectedTo.first { it != direction.negate() }
+            current = next
         }
     }
 
-    fun deduceAllPossibleTiles(field: List<List<Tile>>): List<List<Tile>> {
-        var last = field
+    fun placeAndValidate(field: List<List<Tile>>, placements: Map<YX, Trace>): List<List<Tile>>? {
+        val updated = field.with(placements)
 
-        while (true) {
-            val updated = deduceTiles(last)
-            if (updated == last) {
-                break
-            }
-            last = updated
+        if (placements.any { (location, tile) -> tile !in possibleTiles(updated, location) }) {
+            return null
         }
 
-        return last
+        for (location in placements.keys) {
+            val loopSize = closedLoopSize(updated, location) ?: continue
+            val tiles = updated.flatten()
+            if (loopSize != tiles.count { it is Trace } || tiles.any { it == DamagedTrace }) {
+                return null
+            }
+        }
+
+        return updated
+    }
+
+    fun fillForcedTiles(field: List<List<Tile>>): List<List<Tile>>? {
+        val options = field.indices()
+            .filter { field[it] == DamagedTrace }
+            .associateWith { possibleTiles(field, it) }
+
+        if (options.any { it.value.isEmpty() }) {
+            return null
+        }
+
+        val forced = options.filterValues { it.size == 1 }.mapValues { it.value.single() }
+        if (forced.isEmpty()) {
+            return field
+        }
+
+        val updated = placeAndValidate(field, forced) ?: return null
+
+        return fillForcedTiles(updated)
+    }
+
+    fun solve(field: List<List<Tile>>): List<List<Tile>>? {
+        val filled = fillForcedTiles(field) ?: return null
+
+        val options = filled.indices()
+            .filter { filled[it] == DamagedTrace }
+            .associateWith { possibleTiles(filled, it) }
+
+        if (options.isEmpty()) {
+            return filled
+        }
+
+        val (location, tiles) = options.entries.minBy { it.value.size }
+        return tiles.firstNotNullOfOrNull { placeAndValidate(filled, mapOf(location to it))?.let(::solve) }
     }
 
     fun getPrintingTime(tile: Trace, location: YX): Long {
@@ -71,11 +124,17 @@ fun main() {
 
     fun part1(input: List<String>): Long {
         val field = input.map { line -> line.map { Tile.parse(it) } }
-        val filled = deduceAllPossibleTiles(field)
+        val filled = checkNotNull(fillForcedTiles(field))
+        println(filled.formatted())
         return getPrintingTime(filled)
     }
 
-    fun part2(input: List<String>): Long = TODO()
+    fun part2(input: List<String>): Long {
+        val field = input.map { line -> line.map { Tile.parse(it) } }
+        val filled = checkNotNull(solve(field))
+        println(filled.formatted())
+        return getPrintingTime(filled)
+    }
 
     val input = readInput("Day09")
     val testInput = readInput("Day09_test")
@@ -83,21 +142,33 @@ fun main() {
     checkAnswer(part1(testInput), 290521)
     checkAnswer(part1(testInput2), 1853455)
     println(part1(input))
+
+    checkAnswer(part2(testInput), 662985)
+    checkAnswer(part2(testInput2), 2663193)
+    println(part2(input))
+}
+
+private fun List<List<Tile>>.formatted(): String {
+    return joinToString("\n") {
+        it.joinToString("") { tile ->
+            when (tile) {
+                Obstruction -> "#"
+                DamagedTrace -> "."
+                Vertical -> "│"
+                Horizontal -> "─"
+                UpRight -> "└"
+                UpLeft -> "┘"
+                DownRight -> "┌"
+                DownLeft -> "┐"
+            }
+        }
+    }
 }
 
 private sealed interface Tile {
     data object Obstruction : Tile
     data object DamagedTrace : Tile
-    abstract class Trace(val printTime: Long, val connectedTo: Set<DirectionOffset>) : Tile {
-
-        fun canConnectTo(other: Tile, offset: DirectionOffset): Boolean {
-            return when (other) {
-                Obstruction -> false
-                DamagedTrace -> true
-                is Trace -> other.connectedTo.contains(offset.negate())
-            }
-        }
-
+    sealed class Trace(val printTime: Long, val connectedTo: Set<DirectionOffset>) : Tile {
         data object Vertical : Trace(2, setOf(DirectionOffset.UP, DirectionOffset.DOWN))
         data object Horizontal : Trace(3, setOf(DirectionOffset.LEFT, DirectionOffset.RIGHT))
         data object DownRight : Trace(5, setOf(DirectionOffset.DOWN, DirectionOffset.RIGHT))
