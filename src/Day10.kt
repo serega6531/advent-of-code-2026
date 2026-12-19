@@ -77,7 +77,7 @@ object Day10 {
                 queue.add(QueueItem(starts, 0, heuristic(starts)))
 
                 while (queue.isNotEmpty()) {
-                    val (current, currentInstructions) = queue.remove()
+                    val [current, currentInstructions] = queue.remove()
                     if (currentInstructions > neededInstructions.getValue(current)) continue
 
                     if (current.all { region[it] == Tile.SHELTER }) {

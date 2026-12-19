@@ -44,11 +44,11 @@ object Day11 {
                 mapped.add(Range.closed(minOf(a, b), maxOf(a, b)).canonical(domain))
             }
 
-            val condition = instruction.condition ?: return mapped
+            val (comparison, threshold) = instruction.condition ?: return mapped
 
-            val (conditionHolds, conditionFails) = when (condition.comparison) {
-                Comparison.LESS -> Range.lessThan(condition.threshold) to Range.atLeast(condition.threshold)
-                Comparison.GREATER -> Range.greaterThan(condition.threshold) to Range.atMost(condition.threshold)
+            val [conditionHolds, conditionFails] = when (comparison) {
+                Comparison.LESS -> Range.lessThan(threshold) to Range.atLeast(threshold)
+                Comparison.GREATER -> Range.greaterThan(threshold) to Range.atMost(threshold)
             }
 
             val result = TreeRangeSet.create<BigInteger>()

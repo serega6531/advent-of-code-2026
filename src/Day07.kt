@@ -89,11 +89,11 @@ object Day07 {
                 listOf(
                     ctx.mkEq(
                         getVariable(name, Dimension.Y),
-                        ctx.mkAdd(getVariable(from, Dimension.Y), ctx.mkInt(offset.dy))
+                        ctx.mkAdd(getVariable(from, Dimension.Y), ctx.mkInt(offset.stepDy))
                     ),
                     ctx.mkEq(
                         getVariable(name, Dimension.X),
-                        ctx.mkAdd(getVariable(from, Dimension.X), ctx.mkInt(offset.dx))
+                        ctx.mkAdd(getVariable(from, Dimension.X), ctx.mkInt(offset.stepDx))
                     )
                 )
         }
@@ -121,13 +121,13 @@ object Day07 {
 
         companion object {
             private val patterns = mapOf<Regex, (MatchResult.Destructured) -> Instruction>(
-                Regex("""([A-Z]+) is at (\d+),(\d+)""") to { (name, y, x) ->
+                Regex("""([A-Z]+) is at (\d+),(\d+)""") to { [name, y, x] ->
                     Exact(name, YX(y.toInt(), x.toInt()))
                 },
-                Regex("""([A-Z]+) is (\+?-?\d+),(\+?-?\d+) from ([A-Z]+)""") to { (name, dy, dx, from) ->
+                Regex("""([A-Z]+) is (\+?-?\d+),(\+?-?\d+) from ([A-Z]+)""") to { [name, dy, dx, from] ->
                     Relative(name, DirectionOffset(dy.toInt(), dx.toInt()), from)
                 },
-                Regex("""([A-Z]+) is between ([A-Z]+) and ([A-Z]+)""") to { (name, from1, from2) ->
+                Regex("""([A-Z]+) is between ([A-Z]+) and ([A-Z]+)""") to { [name, from1, from2] ->
                     Between(name, from1, from2)
                 }
             )

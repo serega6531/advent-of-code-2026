@@ -20,10 +20,6 @@ operator fun <T> List<List<T>>.get(yx: YX): T {
     return this[yx.y][yx.x]
 }
 
-fun <T : Any> List<List<T>>.getOrNull(yx: YX): T? {
-    return if (yx.isInside(this.size - 1, this[0].size - 1)) get(yx) else null
-}
-
 fun <T> List<List<T>>.with(yx: YX, newValue: T): List<List<T>> {
     return this.mapIndexed { y, row ->
         row.mapIndexed { x, current ->
@@ -52,7 +48,7 @@ data class YX(val y: Int, val x: Int) {
     override fun toString(): String = "($y, $x)"
 
     operator fun plus(dir: DirectionOffset): YX {
-        return YX(this.y + dir.dy, this.x + dir.dx)
+        return YX(this.y + dir.stepDy, this.x + dir.stepDx)
     }
 
     fun isInside(maxY: Int, maxX: Int): Boolean {
@@ -64,7 +60,7 @@ data class YX(val y: Int, val x: Int) {
     }
 }
 
-data class DirectionOffset(val dy: Int, val dx: Int) {
+data class DirectionOffset(val stepDy: Int, val stepDx: Int) {
     companion object {
         val UP = DirectionOffset(-1, 0)
         val DOWN = DirectionOffset(1, 0)
@@ -79,7 +75,7 @@ data class DirectionOffset(val dy: Int, val dx: Int) {
         )
     }
 
-    fun negate(): DirectionOffset = DirectionOffset(-dy, -dx)
+    fun negate(): DirectionOffset = DirectionOffset(-stepDy, -stepDx)
 }
 
 enum class Color {

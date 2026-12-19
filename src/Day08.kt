@@ -11,7 +11,7 @@ object Day08 {
             """.trimIndent()
         ).matchEntire(input)
 
-        return checkNotNull(match).destructured.let { (seed, start, length) ->
+        return checkNotNull(match).destructured.let { [seed, start, length] ->
             Input(seed, start.toInt(), length.toInt())
         }
     }

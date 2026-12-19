@@ -62,7 +62,7 @@ object Day05 {
                     trimmed.toIntOrNull() != null -> Append(trimmed.toInt())
                     trimmed.startsWith('*') -> Multiply(trimmed.removePrefix("*").toInt())
                     trimmed.startsWith("/") -> Divide(trimmed.removePrefix("/").toInt())
-                    trimmed.contains("->") -> trimmed.split("->").let { (a, b) -> Replace(a.single(), b.single()) }
+                    trimmed.contains("->") -> trimmed.split("->").let { [a, b] -> Replace(a.single(), b.single()) }
                     trimmed == "oct" -> Octal
                     trimmed == "bksp" -> Backspace
                     else -> error("Unknown button $label")

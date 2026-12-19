@@ -10,7 +10,7 @@ object Day02 {
         val program = input.map { Color.parse(it) }
         return listOf(Color.RED, *program.toTypedArray())
             .zipWithNext()
-            .sumOf { distanceToNext(it.first, it.second) }
+            .sumOf { (first, second) -> distanceToNext(first, second) }
     }
 
     private fun part2(input: String): Int {
@@ -18,7 +18,7 @@ object Day02 {
             if (remainingCommands.isEmpty()) return 0
 
             val distances = remainingCommands.keys.associateWith { distanceToNext(current, it) }
-            val (next, distance) = distances.maxBy { it.value }
+            val [next, distance] = distances.maxBy { it.value }
             return distance + longestPath(next, remainingCommands.removeOne(next))
         }
 

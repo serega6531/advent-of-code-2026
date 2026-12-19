@@ -32,7 +32,7 @@ object Day09 {
     }
 
     private fun possibleTiles(field: List<List<Tile>>, location: YX): List<Trace> {
-        val (requiredDirections, bannedDirections) = getDirectionsFilters(field, location)
+        val [requiredDirections, bannedDirections] = getDirectionsFilters(field, location)
 
         val possibilities = listOf(Vertical, Horizontal, DownRight, DownLeft, UpRight, UpLeft)
             .filter { tile -> tile.connectedTo.containsAll(requiredDirections) && bannedDirections.none { it in tile.connectedTo } }
@@ -63,7 +63,7 @@ object Day09 {
     private fun placeAndValidate(field: List<List<Tile>>, placements: Map<YX, Trace>): List<List<Tile>>? {
         val updated = field.with(placements)
 
-        if (placements.any { (location, tile) -> tile !in possibleTiles(updated, location) }) {
+        if (placements.any { [location, tile] -> tile !in possibleTiles(updated, location) }) {
             return null
         }
 
@@ -108,7 +108,7 @@ object Day09 {
             return filled
         }
 
-        val (location, tiles) = options.entries.minBy { it.value.size }
+        val [location, tiles] = options.entries.minBy { it.value.size }
         return tiles.firstNotNullOfOrNull { placeAndValidate(filled, mapOf(location to it))?.let(::solve) }
     }
 
@@ -117,8 +117,8 @@ object Day09 {
     }
 
     private fun getPrintingTime(field: List<List<Tile>>): Long {
-        return field.withIndex().sumOf { (y, row) ->
-            row.withIndex().sumOf { (x, tile) -> if (tile is Trace) getPrintingTime(tile, YX(y, x)) else 0 }
+        return field.withIndex().sumOf { [y, row] ->
+            row.withIndex().sumOf { [x, tile] -> if (tile is Trace) getPrintingTime(tile, YX(y, x)) else 0 }
         }
     }
 
