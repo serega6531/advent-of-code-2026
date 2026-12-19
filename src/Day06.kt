@@ -1,5 +1,4 @@
-import com.google.ortools.Loader
-import com.google.ortools.sat.*
+import kotlin.math.sign
 import kotlin.math.sqrt
 
 object Day06 {
@@ -7,9 +6,9 @@ object Day06 {
         val edges = mutableMapOf<LightId, MutableSet<LightId>>()
 
         input.map { it.split("-") }
-            .map { (left, right) -> left to right.split(",") }
-            .flatMap { (left, rights) -> rights.map { left.toInt() to it.toInt() } }
-            .forEach { (left, right) ->
+            .map { [left, right] -> left to right.split(",") }
+            .flatMap { [left, rights] -> rights.map { left.toInt() to it.toInt() } }
+            .forEach { [left, right] ->
                 edges.computeIfAbsent(left) { mutableSetOf() }.add(right)
                 edges.computeIfAbsent(right) { mutableSetOf() }.add(left)
             }
@@ -52,46 +51,88 @@ object Day06 {
             .single { distances1.getValue(it) == centerDistance && distances2.getValue(it) == centerDistance }
     }
 
-    private fun part2(input: List<String>, knownCoordinates: Map<LightId, YX>, targetLight: LightId): YX {
-        Loader.loadNativeLibraries()
-        val model = CpModel()
+    private fun layOutSquare(edges: Map<LightId, Set<LightId>>): Map<LightId, YX> {
+        val side = sqrt(edges.size.toDouble()).toInt()
+        return layOutLayer(edges, edges.keys, findOuterCorners(edges, side), offset = 0, side)
+    }
 
-        val edges = buildEdges(input)
-        val lights = edges.keys
+    private fun layOutLayer(
+        edges: Map<LightId, Set<LightId>>,
+        lights: Set<LightId>,
+        cornerLights: List<LightId>,
+        offset: Int,
+        side: Int,
+    ): Map<LightId, YX> {
+        if (side == 1) return mapOf(cornerLights.first() to YX(offset, offset))
 
-        val (firstAnchor, firstYx) = knownCoordinates.entries.first()
-        val radius = computeDistances(edges, firstAnchor).values.max().toLong()
-        val xs = lights.associateWith { model.newIntVar(firstYx.x - radius, firstYx.x + radius, "x$it") }
-        val ys = lights.associateWith { model.newIntVar(firstYx.y - radius, firstYx.y + radius, "y$it") }
+        val last = offset + side - 1
+        val cornerPositions = listOf(YX(offset, offset), YX(offset, last), YX(last, last), YX(last, offset))
+        val corners = cornerLights.zip(cornerPositions) { light, yx -> Corner(yx, computeDistances(edges, light)) }
 
-        fun diff(a: IntVar, b: IntVar) = LinearExpr.newBuilder().add(a).addTerm(b, -1).build()
+        val ring = corners.zip(corners.drop(1) + corners.first())
+            .map { [from, to] -> layOutSide(lights, from, to, length = side - 1) }
+            .reduce { acc, sideLights -> acc + sideLights }
 
-        fun dist(a: LightId, b: LightId, distance: Int) {
-            val dx = model.newIntVar(0, distance.toLong(), "")
-            val dy = model.newIntVar(0, distance.toLong(), "")
-            model.addAbsEquality(dx, diff(xs.getValue(a), xs.getValue(b)))
-            model.addAbsEquality(dy, diff(ys.getValue(a), ys.getValue(b)))
-            model.addEquality(LinearExpr.newBuilder().add(dx).add(dy).build(), distance.toLong())
-        }
+        // Each corner of the inner square is the free light diagonally next to the corner of this ring
+        val innerLights = lights - ring.keys
+        val innerCornerLights = corners.map { corner -> innerLights.single { corner.distances.getValue(it) == 2 } }
+        return ring + layOutLayer(edges, innerLights, innerCornerLights, offset + 1, side - 2)
+    }
 
-        knownCoordinates.forEach { (light, yx) ->
-            model.addEquality(xs.getValue(light), yx.x.toLong())
-            model.addEquality(ys.getValue(light), yx.y.toLong())
-        }
-        knownCoordinates.keys.forEach { anchor ->
-            computeDistances(edges, anchor).forEach { (light, distance) ->
-                if (light != anchor) dist(anchor, light, distance)
+    private fun layOutSide(lights: Set<LightId>, from: Corner, to: Corner, length: Int): Map<LightId, YX> {
+        val (stepDy, stepDx) = DirectionOffset((to.yx.y - from.yx.y).sign, (to.yx.x - from.yx.x).sign)
+
+        // A light is on the side exactly when it's on the shortest path between the corners
+        return lights
+            .filter { from.distances.getValue(it) + to.distances.getValue(it) == length }
+            .associateWith {
+                val distance = from.distances.getValue(it)
+                from.yx + DirectionOffset(stepDy * distance, stepDx * distance)
             }
-        }
-        edges.forEach { (light, neighbors) ->
-            neighbors.filter { light < it }.forEach { dist(light, it, 1) }
+    }
+
+    private data class Corner(val yx: YX, val distances: Map<LightId, Int>)
+
+    private fun findOuterCorners(edges: Map<LightId, Set<LightId>>, side: Int): List<LightId> {
+        val candidates = edges.filterValues { it.size == 2 }.keys
+        val first = candidates.first()
+        val distances = computeDistances(edges, first)
+        val [adjacent1, adjacent2] = candidates.filter { distances.getValue(it) == side - 1 }
+        val opposite = candidates.single { distances.getValue(it) == 2 * (side - 1) }
+        return listOf(first, adjacent1, opposite, adjacent2)
+    }
+
+    private fun findTransform(layout: Map<LightId, YX>, knownCoordinates: Map<LightId, YX>): (YX) -> YX {
+        val [anchor, anchorYx] = knownCoordinates.entries.first()
+        val [actualY, actualX] = anchorYx
+
+        val orientations: List<(YX) -> YX> = listOf(
+            { (y, x) -> YX(y, x) },
+            { (y, x) -> YX(y, -x) },
+            { (y, x) -> YX(-y, x) },
+            { (y, x) -> YX(-y, -x) },
+            { (y, x) -> YX(x, y) },
+            { (y, x) -> YX(x, -y) },
+            { (y, x) -> YX(-x, y) },
+            { (y, x) -> YX(-x, -y) },
+        )
+
+        val candidates = orientations.map { orient ->
+            val [orientedY, orientedX] = orient(layout.getValue(anchor))
+            val shift = DirectionOffset(actualY - orientedY, actualX - orientedX)
+            val transform = { p: YX -> orient(p) + shift }
+            transform
         }
 
-        val solver = CpSolver()
-        val status = solver.solve(model)
-        check(status == CpSolverStatus.OPTIMAL || status == CpSolverStatus.FEASIBLE) { "No solution: $status" }
+        return candidates.first { transform ->
+            knownCoordinates.all { [light, yx] -> transform(layout.getValue(light)) == yx }
+        }
+    }
 
-        return YX(solver.value(ys.getValue(targetLight)).toInt(), solver.value(xs.getValue(targetLight)).toInt())
+    private fun part2(input: List<String>, knownCoordinates: Map<LightId, YX>, targetLight: LightId): String {
+        val layout = layOutSquare(buildEdges(input))
+        val toActual = findTransform(layout, knownCoordinates)
+        return toActual(layout.getValue(targetLight)).asXY()
     }
 
     fun main() {
@@ -109,7 +150,7 @@ object Day06 {
                     3 to YX(20, 12)
                 ),
                 7
-            ), YX(22, 12)
+            ), "12,22"
         )
         println(
             part2(
@@ -123,9 +164,10 @@ object Day06 {
             )
         )
     }
+
+    private fun YX.asXY() = "$x,$y"
+
+    private typealias LightId = Int
 }
 
 fun main() = Day06.main()
-
-private typealias LightId = Int
-

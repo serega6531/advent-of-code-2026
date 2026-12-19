@@ -15,7 +15,6 @@ tasks {
 }
 
 dependencies {
-    implementation("com.google.ortools:ortools-java:9.15.6755")
     implementation("tools.aqua:z3-turnkey:4.14.0")
     implementation("com.google.guava:guava:33.8.0-jre")
 }
